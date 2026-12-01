@@ -25,7 +25,7 @@ keep using v0.3-alpha.
   (`pico-lutionX_picocomputer3.uf2`). Picture over HDMI, sound over HDMI and the audio
   jack at the same time, up to three USB devices (keyboard, mouse, gamepad) on the USB-A
   ports, and two NES/SNES controllers and a Wii Classic Controller on the I/O header. Not
-  yet tested on this board, and the pin assignment may still change. Thanks to @javavi,
+  yet tested on this board, and the pin assignment may still change. Thanks to javavi,
   who added the board to pico_shared.
 
 ## v0.2-alpha
@@ -38,7 +38,7 @@ keep using v0.3-alpha.
   card. DVI carries no sound: it plays on the board's own audio output instead (on the
   Fruit Jam the speaker, or the headphones when plugged in; on the Pico Plus 2 board only
   when a PCM5100A DAC is fitted).
-- **Waveshare RP2350-PiZero on the PCB by Liu Szuping** (@szuping) is now supported
+- **Waveshare RP2350-PiZero on the PCB by Liu Szuping** (szuping) is now supported
   (`pico-lutionX_pizeroliupcb.uf2`). Picture over the PCB's
   HDMI port, sound over HDMI and the audio jack at the same time, a USB keyboard, mouse
   or gamepad on the PiZero's PIO-USB port, and two NES/SNES controller ports. The game
@@ -70,4 +70,4 @@ still runs slower than intended; see the README for what has been tested.
   listed as *Diablo* among the Ports.
 - The board runs at 384 MHz. At this clock the picture has no dots or lines on TVs and
   monitors that show them at 378 MHz, and the USB port of the Pico Plus 2 board keeps
-  working. Thanks to @szuping for the hint that led to this.
+  working. Thanks to szuping for the hint that led to this.
