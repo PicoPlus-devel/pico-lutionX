@@ -37,6 +37,9 @@
 // pico-bootLoader leaves this application out of its menu on a board without
 // PSRAM. It does not make it take part in attract mode ("attract:" does that).
 #include "pico/binary_info.h"
+#if DX_USB_CDC_STDIO
+#include "tusb.h"
+#endif
 bi_decl(bi_program_feature("requires:psram"));
 
 /*
@@ -53,7 +56,11 @@ fault. The trampoline clears the limit first, so the report can use the stack be
 
 static void hf_putc(char c)
 {
+#if NO_USE_UART
+	(void)c; // no console UART (the Fruit Jam Touch Deck): uart0 is never out of reset
+#else
 	uart_putc_raw(uart_default, c);	// UART1 on the Pico Computer 3
+#endif
 }
 
 static void hf_puthex(uint32_t v)
@@ -397,6 +404,16 @@ int main(void)
 	};
 
 	paint_stack();
+#if DX_USB_CDC_STDIO
+	// The console is USB CDC on the RP2350's own USB port (tusb_config.h). The device must
+	// be up before stdio_init_all: stdio_usb then pumps it from a low-priority interrupt
+	// for the rest of the run. clk_usb is 48 MHz from PLL_SYS here (DX_USB_ON_PLL_SYS).
+	{
+		const tusb_rhport_init_t dev_init = { .role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_AUTO };
+
+		tusb_init(0, &dev_init);
+	}
+#endif
 	stdio_init_all();
 	dx_console_attach_stdio();
 	printf("pico-lutionX on %s, built %s %s\n", DX_BOARD_NAME, __DATE__, __TIME__);

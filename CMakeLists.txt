@@ -77,6 +77,14 @@ project(pico_lutionx C CXX ASM)
 # Bootloader variant: link into the pico-bootLoader app partition (see
 # cmake/BootPartition.cmake). Visible to C as BUILD_FOR_BOOTLOADER.
 option(BUILD_FOR_BOOTLOADER "Link for the pico-bootLoader app partition" OFF)
+
+# Fruit Jam Touch Deck (fruitjamtd): DX_LCD puts the picture on the Deck's ILI9341 SPI
+# LCD (src/pico/dx_lcd.c and the ili9341 driver) instead of HDMI, and DX_USB_CDC_STDIO
+# the console on USB CDC on the native USB port, as the Deck has a button on the UART's
+# TX pin. Both are set by fruitjamtd-build*.sh, and fruitjamtd_cflags.h repeats them for
+# the C code; OFF leaves every other board unchanged.
+option(DX_LCD "ILI9341 SPI LCD instead of HDMI (Fruit Jam Touch Deck)" OFF)
+option(DX_USB_CDC_STDIO "stdio over USB CDC on the native USB port" OFF)
 if (BUILD_FOR_BOOTLOADER)
     add_compile_definitions(BUILD_FOR_BOOTLOADER=1)
 endif()
@@ -106,6 +114,7 @@ add_subdirectory(3rdparty/pico_shared_drivers/drivers/i2c_bus_recovery)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/tlv320dac3100)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_audio_i2s)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_hdmi)
+add_subdirectory(3rdparty/pico_shared_drivers/drivers/ili9341)   # Fruit Jam Touch Deck LCD (DX_LCD)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_fatfs)
 add_subdirectory(3rdparty/pico_shared_drivers/drivers/pico_psram)
 

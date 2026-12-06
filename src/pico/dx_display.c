@@ -31,6 +31,11 @@
 // Core1's scanline callback (in SRAM, inside the DMA interrupt) expands each row through
 // a 256-entry RGB555 table, two pixels per 32-bit word. Palette changes are latched at
 // vsync. Structure from pico-quake2's q2_display.c.
+//
+// On the Fruit Jam Touch Deck (DX_LCD) the front buffer goes to its 320x240 SPI LCD
+// instead, at half size (dx_lcd.c). There is no beam to keep ahead of: core0 copies the
+// frame once the LCD has sent the previous one, and then has it sent. The palette is RGB565
+// there and goes with the frame it was set for, not with the vsync.
 
 #include <stdio.h>
 #include <string.h>
@@ -40,8 +45,12 @@
 #include "hardware/clocks.h"
 #include "hardware/sync.h"
 
+#if DX_LCD
+#include "dx_lcd.h"
+#else
 #include "video_output.h"
 #include "hstx_data_island_queue.h"
+#endif
 
 #include "dx_audio.h"
 #include "dx_console.h"
@@ -56,9 +65,12 @@
 #ifndef DX_COPY_ON_CORE1
 #define DX_COPY_ON_CORE1 0
 #endif
+#if DX_LCD && DX_COPY_ON_CORE1
+#error "DX_COPY_ON_CORE1 is for HDMI: on the LCD core0 copies the frame once the previous one is sent"
+#endif
 
 static uint8_t fb[FB_W * FB_H] __attribute__((aligned(4)));
-static uint16_t lut[2][256]; // RGB555, the one on screen and the next
+static uint16_t lut[2][256]; // RGB555 (LCD: RGB565), the one on screen and the next
 static uint16_t engine_palette[256]; // the engine's palette, all entries
 static uint32_t __scratch_y("dx_core1_stack") core1_stack[1024]; // 4 KB SCRATCH_Y bank
 #define CORE1_STACK_PAINT 0x5a5a5a5au
@@ -86,7 +98,9 @@ static volatile uint32_t copy_start_us, copy_last_us, copy_max_us;
 #define BEAM_ROW_MASK ((1u << BEAM_ROW_BITS) - 1)
 #define BEAM_ROWS(b) ((b) & BEAM_ROW_MASK)
 #define BEAM_REFRESHES(b, b0) (((b) - ((b0) & ~BEAM_ROW_MASK)) >> BEAM_ROW_BITS) // since b0
+#if !DX_LCD
 static volatile uint32_t beam;
+#endif
 
 #define COPY_WINDOW_ROW 300 // the copy starts once the beam has read this row (6 ms before the vsync)
 #define COPY_WAIT_IDLE_US 16667 // mix while waiting for the window for at most a refresh, then spin
@@ -108,7 +122,7 @@ static void __not_in_flash_func(copy_rows_to)(int end)
 	copy_row = end;
 }
 
-#if !DX_COPY_ON_CORE1
+#if !DX_COPY_ON_CORE1 && !DX_LCD
 // The copy on core0, started in the window of the refresh b0 was read in. Returns true if
 // the beam read a row of the next refresh before it was copied (a torn picture). Not
 // inlined, so that it stays in SRAM.
@@ -131,6 +145,7 @@ static bool __noinline __not_in_flash_func(copy_with_beam)(const uint8_t *src, i
 }
 #endif
 
+#if !DX_LCD
 static void __not_in_flash_func(scanline_cb)(uint32_t v_scanline, uint32_t active_line, uint32_t *line_buffer)
 {
 	const uint8_t *src = fb + active_line * FB_W;
@@ -146,10 +161,12 @@ static void __not_in_flash_func(scanline_cb)(uint32_t v_scanline, uint32_t activ
 	// after the row is read: core0 may overwrite it from here
 	__atomic_store_n(&beam, (beam & ~BEAM_ROW_MASK) | (active_line + 1), __ATOMIC_RELEASE);
 }
+#endif
 
 static void __not_in_flash_func(vsync_cb)(void)
 {
 	frames++;
+#if !DX_LCD
 	__atomic_store_n(&beam, frames << BEAM_ROW_BITS, __ATOMIC_RELEASE);
 	if (pending_lut >= 0) {
 		lut_front = pending_lut;
@@ -160,6 +177,7 @@ static void __not_in_flash_func(vsync_cb)(void)
 		copy_row = 0;
 		copy_start_us = time_us_32();
 	}
+#endif
 }
 
 // Core1's background task (between scanline interrupts): a slice of the frame copy, then
@@ -181,19 +199,28 @@ static void __not_in_flash_func(core1_background)(void)
 		core1_task();
 }
 
+#if DX_LCD
+// RGB565, as the LCD driver's palette takes it
+static uint16_t lut_px(unsigned r, unsigned g, unsigned b)
+{
+	return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+}
+#else
 static uint16_t rgb555(unsigned r, unsigned g, unsigned b)
 {
 	return (uint16_t)(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
 }
+#define lut_px rgb555
+#endif
 
 // The palette the boot console paints with (DXCON_* indices).
 static void load_console_palette(uint16_t *pal)
 {
 	memset(pal, 0, 256 * sizeof(uint16_t));
-	pal[DXCON_BG] = rgb555(0, 0, 0);
-	pal[DXCON_FG] = rgb555(255, 255, 255);
-	pal[DXCON_TITLE_BG] = rgb555(110, 20, 10);
-	pal[DXCON_TITLE_FG] = rgb555(255, 255, 255);
+	pal[DXCON_BG] = lut_px(0, 0, 0);
+	pal[DXCON_FG] = lut_px(255, 255, 255);
+	pal[DXCON_TITLE_BG] = lut_px(110, 20, 10);
+	pal[DXCON_TITLE_FG] = lut_px(255, 255, 255);
 }
 
 void dx_display_init(void)
@@ -201,14 +228,25 @@ void dx_display_init(void)
 	if (video_up)
 		return;
 
+#if !DX_LCD
 	// clk_hstx is set to 126 MHz in dx_boot.c (25.2 MHz pixel clock).
 	if (clock_get_hz(clk_hstx) != 126000000u)
 		printf("dx_display: clk_hstx is %lu Hz, expected 126 MHz\n", (unsigned long)clock_get_hz(clk_hstx));
+#endif
 
 	memset(fb, DXCON_BG, sizeof(fb));
 	load_console_palette(lut[0]);
 	lut_front = 0;
 
+#if DX_LCD
+	for (unsigned i = 0; i < sizeof(core1_stack) / sizeof(core1_stack[0]); i++)
+		core1_stack[i] = CORE1_STACK_PAINT; // for dx_display_core1_stack_used
+	dx_lcd_set_background_task(core1_background);
+	dx_lcd_init(vsync_cb, core1_stack, sizeof(core1_stack));
+	dx_lcd_show(fb, FB_W, FB_H, FB_W, lut[0]); // sent again every 100 ms while the console draws
+	video_up = true;
+	dx_console_show(fb, FB_W);
+#else
 	// HDMI or DVI as stored (dx_settings.c). HDMI carries data-island audio; its rate is
 	// set after video_output_init (which sets 48 kHz) and before core1 starts, since it
 	// rebuilds the blanking lines. The audio queue is set up in DVI mode as well, for a
@@ -227,8 +265,22 @@ void dx_display_init(void)
 
 	dx_console_show(fb, FB_W);
 	printf("dx_display: HSTX 640x480 %s up\n", video_output_get_dvi_mode() ? "DVI" : "HDMI");
+#endif
 }
 
+#if DX_LCD
+// The LCD has no HDMI connector and no display mode; the menus do not offer it
+// (dx_dispmode.h), but the settings class is still built.
+int dx_display_mode_get(void)
+{
+	return 0;
+}
+
+void dx_display_mode_set(int dvi)
+{
+	(void)dvi;
+}
+#else
 int dx_display_mode_get(void)
 {
 	return video_output_get_dvi_mode();
@@ -242,13 +294,23 @@ void dx_display_mode_set(int dvi)
 	dx_settings_save_display(dvi != 0);
 	printf("dx_display: %s\n", dvi ? "DVI" : "HDMI");
 }
+#endif
 
 void dx_display_show_console(void)
 {
 	dx_display_init();
 	dx_display_wait_copy();
 	load_console_palette(lut[lut_front ^ 1]);
+#if DX_LCD
+	// no vsync latch: the palette goes with the picture, which the LCD sends again every
+	// 100 ms while the console draws into it
+	lut_front ^= 1;
+	pending_lut = -1;
+	dx_lcd_set_idle_refresh(true);
+	dx_lcd_show(fb, FB_W, FB_H, FB_W, lut[lut_front]);
+#else
 	pending_lut = lut_front ^ 1;
+#endif
 	dx_console_show(fb, FB_W);
 }
 
@@ -325,7 +387,7 @@ void dx_display_set_palette(int first, int count, const uint8_t *rgbx)
 
 	for (int i = 0; i < count; i++, rgbx += 4)
 		if (first + i >= 0 && first + i < 256)
-			engine_palette[first + i] = rgb555(rgbx[0], rgbx[1], rgbx[2]);
+			engine_palette[first + i] = lut_px(rgbx[0], rgbx[1], rgbx[2]);
 	memcpy(lut[back], engine_palette, sizeof(engine_palette));
 	// The engine sets its palette while the boot console is still on screen: hold it
 	// back until the engine presents its first frame.
@@ -349,7 +411,37 @@ void dx_display_present(const uint8_t *pixels, int pitch, int width, int height)
 	if (height > FB_H)
 		height = FB_H;
 
-#if DX_COPY_ON_CORE1
+#if DX_LCD
+	// The engine presents every change from now on: no resends of its own, which could
+	// start while the frame below is copied.
+	dx_lcd_set_idle_refresh(false);
+	// Wait until the LCD has sent the previous frame (the idle task mixes audio meanwhile).
+	const int prof = dx_prof_enter(DXP_VSYNC);
+	uint32_t t0 = time_us_32();
+	while (!dx_lcd_idle() && time_us_32() - t0 < COPY_WAIT_MAX_US)
+		if (idle_task == NULL || !idle_task())
+			tight_loop_contents();
+	dx_prof_enter(DXP_COPY);
+	t0 = time_us_32();
+	copy_src = pixels;
+	copy_pitch = pitch;
+	copy_width = width;
+	copy_row = 0;
+	copy_rows_to(height);
+	const uint32_t us = time_us_32() - t0;
+	copy_last_us = us;
+	if (us > copy_max_us)
+		copy_max_us = us;
+	// A new palette goes with this frame: a new view, which is sent whole by itself, and
+	// after which the old palette is no longer read (dx_display_set_palette writes it next).
+	if (pending_lut >= 0) {
+		lut_front = pending_lut;
+		pending_lut = -1;
+		dx_lcd_show(fb, FB_W, FB_H, FB_W, lut[lut_front]);
+	} else
+		dx_lcd_present();
+	dx_prof_leave(prof);
+#elif DX_COPY_ON_CORE1
 	// the previous frame first; then core1 copies this one from the next vsync
 	dx_display_wait_copy();
 	copy_src = pixels;

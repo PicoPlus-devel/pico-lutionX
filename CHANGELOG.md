@@ -5,6 +5,16 @@ around the Raspberry Pi RP2350 microcontroller. The picture goes out over HDMI, 
 data is read from an SD card, and the game is played with a USB keyboard and mouse or a
 gamepad.
 
+## v0.4-alpha
+
+### Added
+
+- **Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562)**
+  is now supported (`pico-lutionX_fruitjamtd.uf2`). The game is shown at half size on the
+  display of the Touch Deck instead of over HDMI, and sound plays on the Fruit Jam's
+  speaker or headphones. The Wii Classic Controller works as on the Fruit Jam. See
+  [Fruit Jam Touch Deck](https://github.com/PicoPlus-devel/pico-lutionX#fruit-jam-touch-deck).
+
 ## v0.3-alpha_bl
 
 This version is built for

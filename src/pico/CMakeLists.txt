@@ -73,6 +73,17 @@ target_compile_definitions(pico_lutionx PRIVATE
     PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1
 )
 
+# The display: HDMI through pico_hdmi, or the ILI9341 SPI LCD of the Fruit Jam Touch Deck
+# (DX_LCD, which its board header defines as well): dx_lcd.c, with the sound always on
+# I2S. The library keeps pico_hdmi's place in the link.
+if (DX_LCD)
+    target_sources(pico_lutionx PRIVATE dx_lcd.c)
+    target_compile_definitions(pico_lutionx PRIVATE DX_LCD=1)
+    set(DX_DISPLAY_LIB ili9341)
+else()
+    set(DX_DISPLAY_LIB pico_hdmi)
+endif()
+
 target_link_libraries(pico_lutionx PRIVATE
     dx_engine
     pico_stdlib
@@ -86,7 +97,7 @@ target_link_libraries(pico_lutionx PRIVATE
     hardware_flash
     hardware_xip_cache
     hardware_sync
-    pico_hdmi
+    ${DX_DISPLAY_LIB}
     pico_audio_i2s_shared
     tlv320dac3100
     pico_fatfs
@@ -105,8 +116,27 @@ target_link_libraries(pico_lutionx PRIVATE
 # FatFs's calls into the SD driver go through dx_fatfs_io.c (it holds the USB timer off)
 target_link_options(pico_lutionx PRIVATE -Wl,--wrap=disk_read,--wrap=disk_write,--wrap=disk_ioctl)
 
-pico_enable_stdio_uart(pico_lutionx 1)
-pico_enable_stdio_usb(pico_lutionx 0)
+if (DX_USB_CDC_STDIO)
+    # The Fruit Jam Touch Deck, whose GPIO 44 (the UART's TX) is a button: stdio over
+    # USB CDC on the native USB port, free there because the host is on PIO USB. The
+    # device side of TinyUSB is started in dx_boot.c and pumped by stdio_usb's
+    # low-priority interrupt; the SDK supplies the descriptors. See tusb_config.h.
+    pico_enable_stdio_uart(pico_lutionx 0)
+    pico_enable_stdio_usb(pico_lutionx 1)
+    target_compile_definitions(pico_lutionx PRIVATE
+        DX_USB_CDC_STDIO=1
+        PICO_STDIO_USB_ENABLE_IRQ_BACKGROUND_TASK=1
+        PICO_STDIO_USB_ENABLE_TINYUSB_INIT=0
+        PICO_STDIO_USB_USE_DEFAULT_DESCRIPTORS=1
+        PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=0
+        PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=0
+        PICO_STDIO_USB_STDOUT_TIMEOUT_US=10000
+    )
+    target_link_libraries(pico_lutionx PRIVATE tinyusb_device pico_unique_id)
+else()
+    pico_enable_stdio_uart(pico_lutionx 1)
+    pico_enable_stdio_usb(pico_lutionx 0)
+endif()
 
 dx_use_psram_linker_script(pico_lutionx)
 

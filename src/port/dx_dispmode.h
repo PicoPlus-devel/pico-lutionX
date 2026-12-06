@@ -6,6 +6,14 @@
 // src/pico/dx_display.c on the board, and by a stub in the host harness.
 #pragma once
 
+// The menus offer the display mode (1), except on the LCD of the Fruit Jam Touch Deck
+// (DX_LCD), which has no HDMI connector (0). The settings class is built either way.
+#if defined(DX_LCD) && DX_LCD
+#define DX_HAS_DISPLAY_MODE 0
+#else
+#define DX_HAS_DISPLAY_MODE 1
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

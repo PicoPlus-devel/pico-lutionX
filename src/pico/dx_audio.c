@@ -22,6 +22,9 @@
 // the queue then, so the HDMI sink is never used in it: everything goes to I2S
 // (apply_route). A board without a working DAC is silent in DVI mode.
 //
+// The LCD of the Fruit Jam Touch Deck (DX_LCD) has no HDMI: the sound always goes to I2S
+// there, as in DVI mode.
+//
 // Play stops at the last mixed frame instead of wrapping into stale audio: when core0
 // stalls (level loading, flash writes) the sink gets silence.
 //
@@ -37,9 +40,11 @@
 
 #include "audio_i2s.h"
 #include "tlv320dac3100.h"
+#if !DX_LCD
 #include "hstx_packet.h"
 #include "hstx_data_island_queue.h"
 #include "video_output.h"
+#endif
 
 #include "aulib_mix.h"
 
@@ -81,6 +86,20 @@ static int16_t			prev_l, prev_r;
 static volatile bool	hold;
 static volatile bool	pumping;
 
+#if DX_LCD
+// No HDMI on the LCD: the sink is always the jack (apply_route). These stand in for the
+// HDMI queue, which is full as far as sink_room is concerned.
+static inline void push_hdmi (int16_t l, int16_t r)
+{
+	(void)l;
+	(void)r;
+}
+
+static inline uint32_t hstx_di_queue_get_level (void)
+{
+	return DI_TARGET;
+}
+#else
 // HDMI: 4 samples per data island
 static audio_sample_t	di_acc[4];
 static int				di_count;
@@ -100,6 +119,7 @@ static void __not_in_flash_func(push_hdmi) (int16_t l, int16_t r)
 	hstx_encode_data_island (&island, &packet, false, true);
 	hstx_di_queue_push (&island);
 }
+#endif
 
 static inline void __not_in_flash_func(push_jack) (int16_t l, int16_t r)
 {
@@ -222,7 +242,11 @@ Mixing (core0)
 // reads `sink`.
 static void apply_route (void)
 {
+#if DX_LCD
+	bool	dvi = true;		// no HDMI
+#else
 	bool	dvi = video_output_get_dvi_mode ();
+#endif
 	sink_t	s;
 
 	route_dirty = false;

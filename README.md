@@ -3,16 +3,19 @@
 A port of [DevilutionX](https://github.com/diasurgical/devilutionX), the open-source
 engine for Blizzard's Diablo, to boards built around the Raspberry Pi RP2350
 microcontroller: the Adafruit Fruit Jam, a Pimoroni Pico Plus 2 with the Adafruit DVI
-and microSD breakouts, a Waveshare RP2350-PiZero on the PCB by Liu Szuping, and the Pico
-Computer 3. The picture goes out over HDMI at 640×480, sound over HDMI or a
-headphone output, and the game is played with a USB keyboard and mouse or a gamepad. The
+and microSD breakouts, a Waveshare RP2350-PiZero on the PCB by Liu Szuping, the Pico
+Computer 3, and the Adafruit Fruit Jam with the Fruit Jam Touch Deck 2.8" display. The
+picture goes out over HDMI at 640×480, or to the display of the Touch Deck at half that
+size, sound over HDMI or a headphone output, and the game is played with a USB keyboard
+and mouse or a gamepad. The
 game data is read from an SD card: the shareware data of Diablo ([spawn.mpq](https://github.com/diasurgical/devilutionx-assets/releases/latest/download/spawn.mpq)) or the data
 of the full game (`DIABDAT.MPQ`).
 
 > [!WARNING]
 > **This is an early development version.** It has been tested on the Pico Plus 2 board
-> (HW_CONFIG 2), the Fruit Jam (HW_CONFIG 8) and the RP2350-PiZero PCB (HW_CONFIG 18), not
-> yet on the Pico Computer 3 (HW_CONFIG 17). With the Zoom
+> (HW_CONFIG 2), the Fruit Jam (HW_CONFIG 8), the RP2350-PiZero PCB (HW_CONFIG 18) and the
+> Fruit Jam Touch Deck (HW_CONFIG 19), not yet on the Pico Computer 3 (HW_CONFIG 17). With
+> the Zoom
 > setting the game runs at its normal speed; without it, it runs somewhat slower than
 > intended (see [Zoom and frame rate](#zoom-and-frame-rate)). See [Status](#status) for
 > what has been tested. Reports from the UART console are welcome.
@@ -25,19 +28,21 @@ of the full game (`DIABDAT.MPQ`).
 - Saved games are compatible with DevilutionX 1.5.5 on a PC. See [Saving](#saving).
 
 **Picture and sound**
-- 640×480 over HDMI. The [Zoom](#zoom-and-frame-rate) setting, on by default, shows the
-  dungeon at twice the size and keeps the game at its normal speed.
+- 640×480 over HDMI, or at half size on the 320×240 display of the
+  [Fruit Jam Touch Deck](#fruit-jam-touch-deck). The [Zoom](#zoom-and-frame-rate)
+  setting, on by default, shows the dungeon at twice the size and keeps the game at its
+  normal speed.
 - Music and sound effects over HDMI; on the Fruit Jam also through the headphone jack, on
   the Pico Plus 2 board also through an optional PCM5100A DAC, and on the RP2350-PiZero
   PCB and the Pico Computer 3 also through the audio jack. In [DVI mode](#display-mode)
-  only those outputs play.
+  only those outputs play. On the Touch Deck, the Fruit Jam's speaker or headphones play.
 
 **Controls**
 - A USB keyboard and mouse, USB gamepads (Xbox and other XInput pads, DualShock 4,
   DualSense, Switch and generic USB pads), NES and SNES controllers and the original SNES
   Mouse on the [PicoNES PCB](#picones-pcb) and the RP2350-PiZero PCB, NES and SNES
   controllers on the [Pico Computer 3](#pico-computer-3), and the Wii Classic Controller on
-  the Fruit Jam and the Pico Computer 3. Every button of the Xbox, PlayStation, SNES and NES controllers has a function. See
+  the Fruit Jam, the Touch Deck and the Pico Computer 3. Every button of the Xbox, PlayStation, SNES and NES controllers has a function. See
   [Controls](#controls).
 
 **Other**
@@ -113,17 +118,18 @@ Not yet verified on a board:
 
 ### What you need
 
-- One of the [supported boards](#supported-boards), an HDMI display and a microSD card
-  (FAT32 or exFAT)
+- One of the [supported boards](#supported-boards), an HDMI display (not with the Touch
+  Deck) and a microSD card (FAT32 or exFAT)
 - The game data: [spawn.mpq](https://github.com/diasurgical/devilutionx-assets/releases/latest/download/spawn.mpq) (the shareware data) or `DIABDAT.MPQ` (from the Diablo CD
   or a digital copy)
 - A USB keyboard and mouse, or a USB gamepad; with several devices on one USB port, a
   USB hub (not on the RP2350-PiZero PCB, see [Supported boards](#supported-boards); the
   Pico Computer 3 has one built in). On the Pico Plus 2 board and the RP2350-PiZero PCB,
   NES or SNES controllers and a SNES Mouse can be used as well; on the Pico Computer 3,
-  NES or SNES controllers and a Wii Classic Controller.
-- Optionally, headphones (Fruit Jam, RP2350-PiZero PCB and Pico Computer 3) or a PCM5100A
-  DAC (Pico Plus 2 board)
+  NES or SNES controllers and a Wii Classic Controller; on the Fruit Jam and the Touch
+  Deck, a Wii Classic Controller.
+- Optionally, headphones (Fruit Jam, Touch Deck, RP2350-PiZero PCB and Pico Computer 3)
+  or a PCM5100A DAC (Pico Plus 2 board)
 
 ### Installing
 
@@ -168,9 +174,10 @@ under pico-bootLoader), are detected by a checksum and copied again.
 ### With pico-bootLoader
 
 [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) lists the game as
-*Diablo* in its Ports category, on the Fruit Jam (HW_CONFIG 8), on the Pico Plus 2
-board (HW_CONFIG 2) and on the RP2350-PiZero PCB (HW_CONFIG 18); the bootloader does not
-support the Pico Computer 3 yet. Its SD-card archive contains the bootloader build of the firmware,
+*Diablo* in its Ports category on every supported board: the Fruit Jam (HW_CONFIG 8), the
+Pico Plus 2 board (HW_CONFIG 2), the RP2350-PiZero PCB (HW_CONFIG 18), the Pico Computer 3
+(HW_CONFIG 17) and the Fruit Jam Touch Deck (HW_CONFIG 19). Its SD-card archive contains
+the bootloader build of the firmware,
 so step 4 is not needed. Its `updateAll` program installs DevilutionX's assets and the
 shareware data (`spawn.mpq`) in `roms/devilutionx`, in place of steps 1 to 3; for the
 full game, copy `DIABDAT.MPQ` into the same folder.
@@ -181,8 +188,8 @@ the bootloader (see [When something goes wrong](#when-something-goes-wrong)).
 
 To install a build by hand, copy it to `/emu/<HW_CONFIG>/` on the bootloader's SD card.
 The bootloader builds are made with `./fruitjam-build-forbootloader.sh`,
-`./adafruitdvisd-build-forbootloader.sh`, `./pizeroliupcb-build-forbootloader.sh` and
-`./picocomputer3-build-forbootloader.sh` (see
+`./adafruitdvisd-build-forbootloader.sh`, `./pizeroliupcb-build-forbootloader.sh`,
+`./picocomputer3-build-forbootloader.sh` and `./fruitjamtd-build-forbootloader.sh` (see
 [Building from source](#building-from-source)).
 
 ## Supported boards
@@ -193,6 +200,7 @@ The bootloader builds are made with `./fruitjam-build-forbootloader.sh`,
 | [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2) with the [Adafruit DVI breakout](https://www.adafruit.com/product/4984) and [Adafruit microSD breakout](https://www.adafruit.com/product/254), on a breadboard or the [PicoNES PCB](#picones-pcb) | 2 | `./adafruitdvisd-build.sh` | `pico-lutionX_adafruitdvisd.uf2` |
 | [Waveshare RP2350-PiZero](https://www.waveshare.com/rp2350-pizero.htm) on the PCB by Liu Szuping | 18 | `./pizeroliupcb-build.sh` | `pico-lutionX_pizeroliupcb.uf2` |
 | [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3), not yet tested | 17 | `./picocomputer3-build.sh` | `pico-lutionX_picocomputer3.uf2` |
+| Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) | 19 | `./fruitjamtd-build.sh` | `pico-lutionX_fruitjamtd.uf2` |
 
 Every board needs an RP2350 with 8 MB of PSRAM and 16 MB of flash. The second board is
 the configuration the pico_shared emulators call HW_CONFIG 2. It must use a Pimoroni Pico
@@ -208,6 +216,7 @@ pico-infonesPlus readme:
 | Pimoroni Pico Plus 2 on a breadboard with Adafruit breakouts, or on the PicoNES PCB | [Adafruit hardware and breadboard](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#raspberry-pi-pico-or-pico-2-setup-with-adafruit-hardware-and-breadboard), [PicoNES PCB](#picones-pcb) |
 | Waveshare RP2350-PiZero on the PCB by Liu Szuping | [PCB with Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#pcb-with-waveshare-rp2350-pizero) |
 | Pico Computer 3 | [Pico Computer 3](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#pico-computer-3), and [below](#pico-computer-3) |
+| Fruit Jam with the Touch Deck | [Fruit Jam](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#adafruit-fruit-jam), and [below](#fruit-jam-touch-deck) |
 
 The Pico Plus 2 board is wired as follows:
 
@@ -290,6 +299,25 @@ memory, a USB hub and an audio jack. The pico_shared emulators call it HW_CONFIG
 
 Support for this board in the pico_shared emulators was contributed by
 [javavi](https://github.com/javavi).
+
+### Fruit Jam Touch Deck
+
+The Adafruit [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B) is
+a 320×240 display that plugs onto the Fruit Jam and is used instead of an HDMI screen. The
+pico_shared emulators call this combination HW_CONFIG 19.
+
+- **Video.** The game's 640×480 picture is shown at half size on the display of the Touch
+  Deck: each pixel of the display blends the four pixels of the game it covers. There is
+  no HDMI output, and the [display mode](#display-mode) is not offered.
+- **Sound.** The Fruit Jam's speaker plays, or the headphones while they are plugged in.
+- **USB.** As on the Fruit Jam: a USB keyboard, mouse or gamepad goes in the USB-A ports.
+- **Controllers.** A Wii Classic Controller (or a compatible pad) connects to the Fruit
+  Jam's Wii extension port, as on the Fruit Jam.
+- **Serial console.** The USB-C port of the Fruit Jam appears on a computer as a serial
+  port that carries the log messages. The Fruit Jam's UART is not used: the buttons of the
+  Touch Deck use its pins.
+- The touch screen and the buttons of the Touch Deck are not used.
+- **What to flash.** `pico-lutionX_fruitjamtd.uf2`.
 
 ## PicoNES PCB
 
@@ -446,6 +474,8 @@ switched off in the settings. The main menu runs at about 25 frames per second. 
 
 ## Display mode
 
+The Fruit Jam Touch Deck has no HDMI connector, so this setting is not offered there.
+
 The HDMI connector sends either an HDMI or a DVI signal. HDMI carries picture and sound.
 DVI carries the picture only and is meant for monitors and TVs that do not accept an HDMI
 signal; the sound then plays on the board's own audio output: on the Fruit Jam the
@@ -505,7 +535,8 @@ level.
 
 Errors that stop the game are shown on the screen. The board also writes a log to its
 UART (GPIO 0 on the Pico Plus 2 and the RP2350-PiZero PCB, GPIO 44 on the Fruit Jam,
-GPIO 8 on the Pico Computer 3, 115200 baud) with the start-up,
+GPIO 8 on the Pico Computer 3, 115200 baud; on the Touch Deck the USB-C port as a serial
+port instead) with the start-up,
 the loading of the game data and any errors. A firmware built with the option
 `DX_PERF_LOG` adds a status line every 5 seconds with the frame rate, the memory use and
 where the time of a frame is spent (see [TECHNICAL.md](TECHNICAL.md)); writing it
@@ -541,7 +572,7 @@ game".
 export PICO_SDK_PATH=/path/to/pico-sdk          # version 2.2.0, with its TinyUSB 0.18.0
 export PICO_PIO_USB_PATH=/path/to/Pico-PIO-USB
 ./fruitjam-build.sh                             # or ./adafruitdvisd-build.sh, ./pizeroliupcb-build.sh,
-                                                # ./picocomputer3-build.sh
+                                                # ./picocomputer3-build.sh, ./fruitjamtd-build.sh
 ./fruitjam-build-forbootloader.sh               # pico-bootLoader variant
 ./buildAll.sh                                   # every release file into releases/
 ```
