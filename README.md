@@ -302,7 +302,9 @@ Support for this board in the pico_shared emulators was contributed by
 
 ### Fruit Jam Touch Deck
 
-The Adafruit [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev B) is
+<img src="docs/images/TouchDeck.jpg" width="400" alt="The Fruit Jam Touch Deck 2.8-inch display (Rev A) on a Fruit Jam">
+
+The Adafruit [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) (Rev A) is
 a 320×240 display that plugs onto the Fruit Jam and is used instead of an HDMI screen. The
 pico_shared emulators call this combination HW_CONFIG 19.
 
