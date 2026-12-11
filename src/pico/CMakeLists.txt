@@ -111,6 +111,8 @@ target_link_libraries(pico_lutionx PRIVATE
     # Wii extension pad (dx_wiipad.cpp; unused without WII_PIN_SDA)
     pico_shared_wiipad
     i2c_bus_recovery
+    # the PWM audio jack (dx_audio.c; compiled away without PWM_AUDIO_PIN_L)
+    pico_shared_pwm_audio
 )
 
 # FatFs's calls into the SD driver go through dx_fatfs_io.c (it holds the USB timer off)
@@ -133,6 +135,11 @@ if (DX_USB_CDC_STDIO)
         PICO_STDIO_USB_STDOUT_TIMEOUT_US=10000
     )
     target_link_libraries(pico_lutionx PRIVATE tinyusb_device pico_unique_id)
+elseif (DX_NO_STDIO_UART)
+    # Murmulator M2 and Olimex RP2040-PICO-PC: GPIO 0/1 are taken, so printf goes only
+    # to the console on the screen (dx_console.c).
+    pico_enable_stdio_uart(pico_lutionx 0)
+    pico_enable_stdio_usb(pico_lutionx 0)
 else()
     pico_enable_stdio_uart(pico_lutionx 1)
     pico_enable_stdio_usb(pico_lutionx 0)
