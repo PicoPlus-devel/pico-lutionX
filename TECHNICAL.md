@@ -295,10 +295,11 @@ The engine's sound code is unchanged; it uses the SDL_audiolib subset in `src/au
   the state machine then waits forever, and after the interrupts were off (a flash erase,
   a USB device enumerating) the 4 ms timer runs the missed ticks back to back. Before
   this, the ports could be disabled after a level load ("a read never completed").
-- **Wii pad (Fruit Jam, Pico Computer 3):** read in thread context every 10 ms
-  (`dx_wiipad.cpp`, after pico-duke3D's), because on the Fruit Jam it shares the I2C bus
-  with the TLV320 codec. It is brought up before the codec. On the Pico Computer 3 it is on
-  the board's system I2C (I2C0, GPIO 20/21), with the RTC and without a codec.
+- **Wii pad (Fruit Jam, Pico Computer 3, Murmulator M2):** read in thread context every
+  10 ms (`dx_wiipad.cpp`, after pico-duke3D's), because on the Fruit Jam it shares the I2C
+  bus with the TLV320 codec. It is brought up before the codec. On the Pico Computer 3 it
+  is on the board's system I2C (I2C0, GPIO 20/21), with the RTC and without a codec; on
+  the Murmulator M2 on the Wii port, I2C0 on GPIO 0/1.
 - **Pico Computer 3 (HW_CONFIG 17):** `picocomputer3_cflags.h`, `PICO_BOARD`
   `weact_studio_rp2350b_core` (in the pico-sdk). Its default UART, UART0 on GPIO 12/13, are
   HSTX pins, so the console is UART1 on GPIO 8/9, and the hardfault breadcrumb in
@@ -307,6 +308,27 @@ The engine's sound code is unchanged; it uses the SDL_audiolib subset in `src/au
   the vendored `nespad.cpp`, as on the Murmulator. That program lacks the timing the SNES
   Mouse needs, so `NESPAD_SNES_MOUSE` is off on this board. SD on SPI1 (SCK 30, MOSI 31,
   MISO 28, CS 33), PCM5102 on GPIO 10/11 and 22, PSRAM CS 47.
+- **Murmulator M2 (HW_CONFIG 13) and Olimex RP2040-PICO-PC (HW_CONFIG 15):**
+  `murmulatorm2_cflags.h` and `olimexpicopc_cflags.h`, `PICO_BOARD` `pico2` with the
+  16 MB flash override, as the Pico Plus 2 board. Both follow pico_shared's pin maps, but
+  need a Pimoroni Pico Plus 2 in place of the Pico 2. pico_shared puts the PSRAM chip
+  select on GPIO 8; the headers keep that, and `SetupPsramWithFallback()` finds the Pico
+  Plus 2's PSRAM on GPIO 47. GPIO 0/1 are the M2's Wii port and the Olimex's PS/2 port,
+  so the build scripts pass `-DDX_NO_STDIO_UART=ON`: no stdio driver at all, and printf
+  only reaches the on-screen boot console. USB host on the native USB port on both.
+  - M2: HSTX on GPIO 12–19, inverted; SD on SPI0 (SCK 6, MOSI 7, MISO 4, CS 5); NES/SNES
+    ports with shared CLK 20 and LAT 21 (DATA 26 and 27), so `HW_CONFIG 13` selects the
+    shared-pin PIO program, without the SNES Mouse; PCM5100A on GPIO 9 (DIN) and 10/11
+    (BCK, LRCK). It starts in DVI mode (`PICO_BOARD_DEFAULT_DVI` in `pico_bootcfg.h`), as
+    the emulators do.
+  - Olimex: HSTX on GPIO 12–19, inverted, D1 and D2 swapped; SD on SPI0 (SCK 6, MOSI 7,
+    MISO 4, CS 22); one NES/SNES port on the UEXT connector (CLK 5, DATA 20, LAT 9). It has
+    no I2S DAC: `dx_audio.c` sends the jack's samples to pico_shared's `pwm_audio` (GPIO 28
+    left, 27 right; `3rdparty/pico_shared_drivers/pwm_audio`, with the
+    `pwm_audio_get_fill()` addition from pico-duke3D) and keeps it half full (1024 of 2048
+    frames). `pwm_audio` drops or repeats a sample when its fill drifts, which absorbs the
+    small difference between its clock and HDMI's. Its interrupt runs on core0 and is off
+    while flash is written.
 
 ## The status line
 
