@@ -225,6 +225,7 @@ extern char __psram_heap_start[], __psram_heap_end[];
 #define DX_PSRAM_REQUIRED (8 * 1024 * 1024)
 
 static int32_t psram_size;
+static int psram_cs; // the pin the PSRAM answered on (GPIO 47 after a fallback)
 static size_t heap_size;
 
 // Holds the board's peripheral reset line (if it has one) released, as pico-quake2 does.
@@ -247,7 +248,7 @@ static void dx_early_init(void)
 	setup_clocks();
 
 	// SetupPsram drives the QMI in direct mode, which stalls XIP; nothing else runs yet.
-	psram_size = SetupPsram(PSRAM_CS_PIN);
+	psram_size = SetupPsramWithFallback(PSRAM_CS_PIN, &psram_cs);
 	if (psram_size < DX_PSRAM_REQUIRED) {
 		// main() reports it; the heap stays uninitialised, so an allocation by a static
 		// constructor stops in dx_heap_out_of_memory before main.
@@ -292,7 +293,7 @@ void dx_heap_out_of_memory(size_t bytes)
 	if (bytes == 0)
 		dx_fatal("Memory was used before the PSRAM heap was ready.\n"
 		         "PSRAM: %ld KB on GPIO %d (8 MB are needed).",
-		    (long)(psram_size / 1024), PSRAM_CS_PIN);
+		    (long)(psram_size / 1024), psram_cs);
 	dx_fatal("Out of memory: %u bytes requested,\n%u of %u KB in use.",
 	    (unsigned)bytes, (unsigned)(dx_heap_used() / 1024), (unsigned)(dx_heap_size() / 1024));
 }
@@ -412,7 +413,8 @@ int main(void)
 	// (and quiet) before the codec is set up in dx_audio_init.
 	dx_wiipad_init();
 	if (psram_size <= 0)
-		dx_fatal("No PSRAM found on GPIO %d.\nDevilutionX needs 8 MB of PSRAM.", PSRAM_CS_PIN);
+		dx_fatal("No PSRAM found on GPIO %d%s.\nDevilutionX needs 8 MB of PSRAM.", PSRAM_CS_PIN,
+		    PSRAM_FALLBACK_TEXT(PSRAM_CS_PIN));
 	if (psram_size < DX_PSRAM_REQUIRED)
 		dx_fatal("PSRAM too small: %ld KB.\nDevilutionX needs 8 MB of PSRAM.", (long)(psram_size / 1024));
 	printf("PSRAM %ld KB: engine data %u KB, heap %u KB (%u KB used by constructors)\n",
