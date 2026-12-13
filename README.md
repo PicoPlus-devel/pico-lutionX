@@ -6,9 +6,9 @@ microcontroller: the Adafruit Fruit Jam, a Pimoroni Pico Plus 2 with the Adafrui
 and microSD breakouts, a Waveshare RP2350-PiZero on the PCB by Liu Szuping, the Pico
 Computer 3, the Adafruit Fruit Jam with the Fruit Jam Touch Deck 2.8" display, and the
 Murmulator M2 and the Olimex RP2040-PICO-PC with a Pimoroni Pico Plus 2. The
-picture goes out over HDMI at 640×480, or to the display of the Touch Deck at half that
-size, sound over HDMI or a headphone output, and the game is played with a USB keyboard
-and mouse or a gamepad. The
+picture goes out over HDMI at 640×480, or to an LCD screen, starting with the display of
+the Touch Deck at half that size, sound over HDMI or a headphone output, and the game is
+played with a USB keyboard and mouse or a gamepad. The
 game data is read from an SD card: the shareware data of Diablo ([spawn.mpq](https://github.com/diasurgical/devilutionx-assets/releases/latest/download/spawn.mpq)) or the data
 of the full game (`DIABDAT.MPQ`).
 

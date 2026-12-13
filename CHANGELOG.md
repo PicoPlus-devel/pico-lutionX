@@ -4,6 +4,7 @@ pico-lutionX is a port of DevilutionX, the open-source engine for Diablo, to boa
 around the Raspberry Pi RP2350 microcontroller. The picture goes out over HDMI, the game
 data is read from an SD card, and the game is played with a USB keyboard and mouse or a
 gamepad.
+Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 ## v0.4-alpha
 
