@@ -4,6 +4,22 @@ pico-lutionX is a port of DevilutionX, the open-source engine for Diablo, to boa
 around the Raspberry Pi RP2350 microcontroller. The picture goes out over HDMI, the game
 data is read from an SD card, and the game is played with a USB keyboard and mouse or a
 gamepad.
+Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
+
+## v0.4-alpha
+
+### Added
+
+- **Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562)**
+  is now supported (`pico-lutionX_fruitjamtd.uf2`). The game is shown at half size on the
+  display of the Touch Deck instead of over HDMI, and sound plays on the Fruit Jam's
+  speaker or headphones. The Wii Classic Controller works as on the Fruit Jam. See
+  [Fruit Jam Touch Deck](https://github.com/PicoPlus-devel/pico-lutionX#fruit-jam-touch-deck).
+- **Murmulator M2** (`pico-lutionX_murmulatorm2.uf2`) and **Olimex RP2040-PICO-PC**
+  (`pico-lutionX_olimexpicopc.uf2`), both with a Pimoroni Pico Plus 2 in place of the Pico
+  2, are now supported. The Olimex has been tested, except a NES or SNES controller on its
+  UEXT connector; the Murmulator M2 has not been tested yet. See
+  [Boards](https://github.com/PicoPlus-devel/pico-lutionX#boards).
 
 ## v0.3-alpha_bl
 

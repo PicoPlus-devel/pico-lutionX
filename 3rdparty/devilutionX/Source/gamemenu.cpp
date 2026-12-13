@@ -34,7 +34,7 @@ void GamemenuMusicVolume(bool bActivate);
 void GamemenuSoundVolume(bool bActivate);
 void GamemenuGamma(bool bActivate);
 void GamemenuSpeed(bool bActivate);
-#ifdef DEVILUTIONX_PICO // pico-lutionX
+#if defined(DEVILUTIONX_PICO) && DX_HAS_DISPLAY_MODE // pico-lutionX
 void GamemenuDisplay(bool bActivate);
 #endif
 
@@ -68,7 +68,7 @@ TMenuItem sgOptionsMenu[] = {
 	{ GMENU_ENABLED | GMENU_SLIDER, nullptr,             &GamemenuSoundVolume  },
 	{ GMENU_ENABLED | GMENU_SLIDER, N_("Gamma"),         &GamemenuGamma        },
 	{ GMENU_ENABLED | GMENU_SLIDER, N_("Speed"),         &GamemenuSpeed        },
-#ifdef DEVILUTIONX_PICO // pico-lutionX: HDMI or DVI, as in Settings > Graphics
+#if defined(DEVILUTIONX_PICO) && DX_HAS_DISPLAY_MODE // pico-lutionX: HDMI or DVI, as in Settings > Graphics
 	{ GMENU_ENABLED               , nullptr,             &GamemenuDisplay      },
 #endif
 	{ GMENU_ENABLED               , N_("Previous Menu"), &GamemenuPrevious     },
@@ -184,7 +184,7 @@ void GamemenuGetSpeed()
 	gmenu_slider_set(&sgOptionsMenu[3], 20, 50, sgGameInitInfo.nTickRate);
 }
 
-#ifdef DEVILUTIONX_PICO // pico-lutionX
+#if defined(DEVILUTIONX_PICO) && DX_HAS_DISPLAY_MODE // pico-lutionX
 /** sgOptionsMenu index of the Display item. */
 constexpr size_t DisplayMenuItem = 4;
 
@@ -214,7 +214,7 @@ void GamemenuOptions(bool /*bActivate*/)
 	GamemenuGetSound();
 	GamemenuGetGamma();
 	GamemenuGetSpeed();
-#ifdef DEVILUTIONX_PICO // pico-lutionX
+#if defined(DEVILUTIONX_PICO) && DX_HAS_DISPLAY_MODE // pico-lutionX
 	GamemenuGetDisplay();
 #endif
 	gmenu_set_items(sgOptionsMenu, nullptr);

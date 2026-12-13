@@ -1060,7 +1060,7 @@ std::vector<OptionEntryBase *> GraphicsOptions::GetEntries()
 	// clang-format off
 	return {
 		&resolution,
-#ifdef DEVILUTIONX_PICO // pico-lutionX
+#if defined(DEVILUTIONX_PICO) && DX_HAS_DISPLAY_MODE // pico-lutionX: not on the LCD
 		&displayMode,
 #endif
 #ifndef __vita__
